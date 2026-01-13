@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Gold Mining App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;font-family:Arial;background:#0e1621;color:#fff}
+.app{max-width:420px;margin:auto;min-height:100vh}
+header{text-align:center;padding:15px;font-weight:bold;background:#131f33}
+.card{background:#16263f;margin:10px;padding:15px;border-radius:14px}
+input,select{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:none}
+.btn{width:100%;padding:12px;margin-top:10px;border:none;border-radius:10px;font-weight:bold;background:#ffb300;color:#000}
+.hidden{display:none}
+.eye{position:absolute;right:12px;top:14px;cursor:pointer}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:999}
+.popup>div{background:#16263f;padding:20px;border-radius:14px;width:90%;max-width:320px;text-align:center}
+.close{float:right;cursor:pointer}
+</style>
+</head>
+
+<body>
+<div class="app">
+<header>⛏ GOLD MINING APP</header>
+
+<!-- LOGIN -->
+<div id="login" class="card">
+<h3>Đăng nhập</h3>
+<input id="l_user" placeholder="Tài khoản">
+<div style="position:relative">
+<input id="l_pass" type="password" placeholder="Mật khẩu">
+<span class="eye" onclick="toggle('l_pass')">👁</span>
+</div>
+<button class="btn" onclick="login()">Đăng nhập</button>
+</div>
+
+<!-- MAIN -->
+<div id="main" class="hidden">
+
+<div class="card">
+<h3>💰 Số vàng</h3>
+<div id="gold">0.000000000000</div>
+<small>Tăng mỗi 2 giây</small>
+</div>
+
+<div class="card">
+<h3>💳 Nạp tiền</h3>
+<p>HOÀNG TRẦN TIẾN THÀNH<br>STK: 0838743116<br>MBBANK</p>
+<button class="btn" onclick="pay(10000)">10k</button>
+<button class="btn" onclick="pay(20000)">20k</button>
+<button class="btn" onclick="pay(40000)">40k</button>
+</div>
+
+</div>
+</div>
+
+<script>
+/* STORAGE */
+let users = JSON.parse(localStorage.users || "{}");
+let device = localStorage.device || Math.random().toString(36);
+localStorage.device = device;
+
+let current = null;
+let miningInterval = null;
+
+/* CẢNH BÁO 1 THIẾT BỊ */
+if(!localStorage.warned){
+showWarning();
+localStorage.warned=1;
+}
+
+function showWarning(){
+let t=5;
+let p=document.createElement("div");
+p.className="popup";
+p.innerHTML=`
+<div>
+<span class="close" onclick="this.parentNode.parentNode.remove()">❌</span>
+<h3>⚠️ Cảnh báo</h3>
+<p>1 thiết bị chỉ được 1 tài khoản<br>Phát hiện sẽ khoá ❗❗❗</p>
+<p id="cd">Tự đóng sau ${t}s</p>
+</div>`;
+document.body.appendChild(p);
+let i=setInterval(()=>{
+t--;
+if(document.getElementById("cd"))cd.innerText=`Tự đóng sau ${t}s`;
+if(t<=0){p.remove();clearInterval(i);}
+},1000);
+}
+
+/* LOGIN – FIX HOÀN TOÀN */
+function login(){
+let u=l_user.value.trim();
+let p=l_pass.value.trim();
+if(!u||!p) return alert("Nhập đầy đủ thông tin");
+
+/* Nếu user CHƯA tồn tại → tạo */
+if(!users[u]){
+/* kiểm tra device */
+for(let k in users){
+if(users[k].device===device){
+return alert("Thiết bị này đã có tài khoản");
+}
+}
+users[u]={pass:p,gold:0,device};
+save();
+}
+
+/* kiểm tra mật khẩu */
+if(users[u].pass!==p){
+return alert("Sai mật khẩu");
+}
+
+current=u;
+showMain();
+startMining();
+}
+
+/* GAME */
+function startMining(){
+if(miningInterval) clearInterval(miningInterval);
+miningInterval=setInterval(()=>{
+users[current].gold+=(Math.random()*2+2)*1e-12;
+gold.innerText=users[current].gold.toFixed(12);
+save();
+},2000);
+}
+
+/* PAY */
+function pay(m){
+popup(`Vui lòng thanh toán ${m/1000}k (5 giây)`);
+}
+
+/* POPUP */
+function popup(t){
+let p=document.createElement("div");
+p.className="popup";
+p.innerHTML=`<div><span class="close" onclick="this.parentNode.parentNode.remove()">❌</span><p>${t}</p></div>`;
+document.body.appendChild(p);
+setTimeout(()=>p.remove(),5000);
+}
+
+/* UI */
+function toggle(id){
+let i=document.getElementById(id);
+i.type=i.type==="password"?"text":"password";
+}
+function showMain(){
+login.classList.add("hidden");
+main.classList.remove("hidden");
+}
+function save(){
+localStorage.users=JSON.stringify(users);
+}
+</script>
+</body>
+</html>
